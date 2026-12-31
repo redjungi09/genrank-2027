@@ -1,0 +1,13 @@
+{
+  "name": "genrank-verify",
+  "private": true,
+  "type": "module",
+  "description": "감사관의 검사 도구. 제품이 쓰는 패키지가 아니다.",
+  "dependencies": {
+    "axe-core": "4.14.1",
+    "chrome-launcher": "1.2.3",
+    "lighthouse": "13.9.1",
+    "node-html-parser": "9.0.22",
+    "playwright": "1.66.1"
+  }
+}

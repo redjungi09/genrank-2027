@@ -1,0 +1,9 @@
+# Gitleaks 기본 규칙에 GenRank 키 모양을 더했다. 진짜 키의 모양은 첫 키를 받은 뒤 다시 확인한다.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "genrank-key"
+description = "GenRank API 키 모양(grk_)"
+regex = '''grk_[A-Za-z0-9_\-]{12,}'''
+keywords = ["grk_"]

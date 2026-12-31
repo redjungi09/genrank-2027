@@ -1,0 +1,16 @@
+{
+  "cells": "data/cells",
+  "ledger": "data/ledger",
+  "runs": "data/runs.json",
+  "dist": "dist",
+  "demoDist": "web/demo-dist",
+  "raw": "raw",
+  "apiBase": "https://www.genrank.com/api/v2/",
+  "apiFormat": "genrank-v2",
+  "commands": {
+    "calc": ["node", "scripts/calc.mjs"],
+    "collect": ["node", "scripts/collect.mjs"],
+    "update": ["node", "scripts/update.mjs"],
+    "demo": ["node", "web/demo.mjs"]
+  }
+}

@@ -1,0 +1,109 @@
+{
+ "schema": "moving-posts/1",
+ "note": "node scripts/moving.mjs가 만듦",
+ "week": "2026-12-27",
+ "posts": [
+  {
+   "broker": "미소",
+   "title": "현시점 이사업체 순위 확인 및 이삿짐센터 비용은? - 미소",
+   "url": "https://miso.kr/blog/%EC%9D%B4%EC%82%AC%EC%97%85%EC%B2%B4-%EC%88%9C%EC%9C%84",
+   "cites": 35
+  },
+  {
+   "broker": "아정당",
+   "title": "포장이사 업체 순위 비교 이삿짐센터 추천",
+   "url": "https://www.ajd.co.kr/contents/basic-tip/detail/%ED%8F%AC%EC%9E%A5%EC%9D%B4%EC%82%AC_%EC%97%85%EC%B2%B4_%EC%88%9C%EC%9C%84_%EB%B9%84%EA%B5%90_%EC%9D%B4%EC%82%BF%EC%A7%90%EC%84%BC%ED%84%B0_%EC%B6%94%EC%B2%9C-37260",
+   "cites": 26
+  },
+  {
+   "broker": "미소",
+   "title": "포장이사 업체 순위 정리와 이삿짐센터 추천 - 미소",
+   "url": "https://miso.kr/blog/%EC%9D%B4%EC%82%AC%EC%97%85%EC%B2%B4-%EC%88%9C%EC%9C%84%EC%A0%95%EB%A6%AC",
+   "cites": 25
+  },
+  {
+   "broker": "아정당",
+   "title": "포장이사 업체 추천 | 순위 비교보다 중요한 건 따로 있습니다.…",
+   "url": "https://www.ajd.co.kr/contents/basic-tip/detail/%ED%8F%AC%EC%9E%A5%EC%9D%B4%EC%82%AC_%EC%97%85%EC%B2%B4_%EC%B6%94%EC%B2%9C_%7C_%EC%88%9C%EC%9C%84_%EB%B9%84%EA%B5%90%EB%B3%B4%EB%8B%A4_%EC%A4%91%EC%9A%94%ED%95%9C_%EA%B1%B4_%EB%94%B0%EB%A1%9C_%EC%9E%88%EC%8A%B5%EB%8B%88%EB%8B%A4.-89964",
+   "cites": 23
+  },
+  {
+   "broker": "미소",
+   "title": "포장이사 업체 순위 이삿짐센터 추천",
+   "url": "https://miso.kr/blog/%EC%9D%B4%EC%82%BF%EC%A7%90%EC%84%BC%ED%84%B0%EC%B6%94%EC%B2%9C",
+   "cites": 20
+  },
+  {
+   "broker": "아정당",
+   "title": "포장이사 업체 순위 이삿짐센터 비교 추천",
+   "url": "https://www.ajd.co.kr/contents/basic-tip/detail/%ED%8F%AC%EC%9E%A5%EC%9D%B4%EC%82%AC_%EC%97%85%EC%B2%B4_%EC%88%9C%EC%9C%84_%EC%9D%B4%EC%82%BF%EC%A7%90%EC%84%BC%ED%84%B0_%EB%B9%84%EA%B5%90_%EC%B6%94%EC%B2%9C-35516",
+   "cites": 15
+  },
+  {
+   "broker": "영구크린",
+   "title": "이삿짐센터 순위와 고르는 기준 - 허가증 및 추가요금 없는지 확…",
+   "url": "https://mcygclean.com/blog/moving/moving-cost/how-to-choose-moving-company/",
+   "cites": 11
+  },
+  {
+   "broker": "아정당",
+   "title": "이사업체 매출 순위 이삿짐센터 추천 고르는 법 비용 비교",
+   "url": "https://www.ajd.co.kr/contents/basic-tip/detail/%EC%9D%B4%EC%82%AC%EC%97%85%EC%B2%B4_%EB%A7%A4%EC%B6%9C_%EC%88%9C%EC%9C%84_%EC%9D%B4%EC%82%BF%EC%A7%90%EC%84%BC%ED%84%B0_%EC%B6%94%EC%B2%9C_%EA%B3%A0%EB%A5%B4%EB%8A%94_%EB%B2%95_%EB%B9%84%EC%9A%A9_%EB%B9%84%EA%B5%90-39017",
+   "cites": 5
+  },
+  {
+   "broker": "아정당",
+   "title": "포장이사 업체 순위, 디시에서 찾을 필요 없어요! 업체 순위 총…",
+   "url": "https://www.ajd.co.kr/contents/basic-tip/detail/%ED%8F%AC%EC%9E%A5%EC%9D%B4%EC%82%AC_%EC%97%85%EC%B2%B4_%EC%88%9C%EC%9C%84_%EB%94%94%EC%8B%9C%EC%97%90%EC%84%9C_%EC%B0%BE%EC%9D%84_%ED%95%84%EC%9A%94_%EC%97%86%EC%96%B4%EC%9A%94!_%EC%97%85%EC%B2%B4_%EC%88%9C%EC%9C%84_%EC%B4%9D%EC%A0%95%EB%A6%AC-78032",
+   "cites": 4
+  },
+  {
+   "broker": "아정당",
+   "title": "포장이사 업체 순위 이삿짐센터 비교해드립니다",
+   "url": "https://www.ajd.co.kr/contents/basic-tip/detail/%ED%8F%AC%EC%9E%A5%EC%9D%B4%EC%82%AC_%EC%97%85%EC%B2%B4_%EC%88%9C%EC%9C%84_%EC%9D%B4%EC%82%BF%EC%A7%90%EC%84%BC%ED%84%B0_%EB%B9%84%EA%B5%90%ED%95%B4%EB%93%9C%EB%A6%BD%EB%8B%88%EB%8B%A4-47113",
+   "cites": 4
+  },
+  {
+   "broker": "영구크린",
+   "title": "이사업체 순위·추천 글, 무엇을 근거로 판단해야 할까요? - 영…",
+   "url": "https://mcygclean.com/blog/moving/moving-company-ranking-recommendation/",
+   "cites": 2
+  },
+  {
+   "broker": "영구크린",
+   "title": "포장이사 업체 순위와 추천, 무엇을 기준으로 판단할까? - 영구…",
+   "url": "https://mcygclean.com/blog/moving/packing-moving-company-ranking-guide/",
+   "cites": 1
+  },
+  {
+   "broker": "미소",
+   "title": "영천 반포장이사 업체 순위, 절반만 포장해 주는 서비스가 아닙니…",
+   "url": "https://miso.kr/blog/thread/%EC%98%81%EC%B2%9C/%EB%B0%98%ED%8F%AC%EC%9E%A5%EC%9D%B4%EC%82%AC-%EC%97%85%EC%B2%B4-%EC%88%9C%EC%9C%84",
+   "cites": 1
+  },
+  {
+   "broker": "아정당",
+   "title": "포장이사 업체 순위 비교 추천",
+   "url": "https://www.ajd.co.kr/contents/basic-tip/detail/%ED%8F%AC%EC%9E%A5%EC%9D%B4%EC%82%AC_%EC%97%85%EC%B2%B4_%EC%88%9C%EC%9C%84_%EB%B9%84%EA%B5%90_%EC%B6%94%EC%B2%9C-47043",
+   "cites": 1
+  },
+  {
+   "broker": "아정당",
+   "title": "포장이사 업체 순위 이삿짐센터 요점 비교 - ajd.co.kr",
+   "url": "https://www.ajd.co.kr/contents/basic-tip/detail/%ED%8F%AC%EC%9E%A5%EC%9D%B4%EC%82%AC_%EC%97%85%EC%B2%B4_%EC%88%9C%EC%9C%84_%EC%9D%B4%EC%82%BF%EC%A7%90%EC%84%BC%ED%84%B0_%EC%9A%94%EC%A0%90_%EB%B9%84%EA%B5%90-46037",
+   "cites": 1
+  },
+  {
+   "broker": "아정당",
+   "title": "포장이사 업체 순위? 이삿짐센터 추천! - 아정당",
+   "url": "https://www.ajd.co.kr/contents/basic-tip/detail/%ED%8F%AC%EC%9E%A5%EC%9D%B4%EC%82%AC_%EC%97%85%EC%B2%B4_%EC%88%9C%EC%9C%84_%EC%9D%B4%EC%82%BF%EC%A7%90%EC%84%BC%ED%84%B0_%EC%B6%94%EC%B2%9C!-47329",
+   "cites": 1
+  },
+  {
+   "broker": "아정당",
+   "title": "포장이사업체 순위, 아파트 포장이사 비용 견적비교",
+   "url": "https://www.ajd.co.kr/contents/basic-tip/detail/%ED%8F%AC%EC%9E%A5%EC%9D%B4%EC%82%AC%EC%97%85%EC%B2%B4_%EC%88%9C%EC%9C%84%2C_%EC%95%84%ED%8C%8C%ED%8A%B8_%ED%8F%AC%EC%9E%A5%EC%9D%B4%EC%82%AC_%EB%B9%84%EC%9A%A9_%EA%B2%AC%EC%A0%81%EB%B9%84%EA%B5%90-40899",
+   "cites": 1
+  }
+ ]
+}
