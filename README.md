@@ -55,8 +55,8 @@ node scripts/build.mjs
 `data/`에 칸은 있는데 장부(`data/ledger`)가 없으면 멈춥니다.
 `dist/`는 웹 서버에 올려서 봅니다(주소가 폴더로 끝나 파일로 바로 열면 링크가 이어지지 않습니다).
 
-검사: Node 24와 Git이 있어야 합니다. 처음 한 번 `./verify/setup.sh`(인터넷 필요), 그다음 `node scripts/build.mjs`와 `./verify.sh`. `.sh` 둘은 bash 명령이라 Windows에서는 Git Bash에서 돌립니다. 검사 목록은 `verify/README.md`.
-이 저장소에는 이사 서비스만 있어 전체 검사는 통과하지 않습니다(종료 코드 1). 검사 대부분이 작업 폴더에만 있는 다른 업종 통장 화면까지 보기 때문에, 화면 목록(`dist/pages.json`), 원본 응답(`raw/`), 다른 업종 통장 자료, 앞 저장소의 기록이 필요한 검사는 "아직 없음"으로 나오고, 예시 실행 검사(V27)는 떨어집니다. 수집, 갱신, 배포판, 올리기 검사의 시험은 키 없이 다음으로 돌립니다.
+검사: Node 24와 Git이 있어야 합니다. 처음 한 번 `./verify/setup.sh`(인터넷 필요), 그다음 `node scripts/build.mjs`와 `./verify.sh --full`. `.sh` 둘은 bash 명령이라 Windows에서는 Git Bash에서 돌립니다. 검사 목록은 `verify/README.md`. 받은 저장소에서는 떨어지는 검사 없이 종료 코드 0입니다. 볼 것이 없는 검사는 '뺌'으로 나오고 까닭은 `verify/README.md` 1-1장에 있습니다.
+수집, 갱신, 배포판, 올리기 검사의 시험은 키 없이 다음으로 돌립니다.
 
 ```
 node --test scripts/collect.test.mjs scripts/moving.test.mjs scripts/deploy.test.mjs scripts/public-guard.test.mjs
@@ -95,7 +95,7 @@ GenRank API(`https://www.genrank.com/api/v2/`)에서 쓰는 경로:
 |---|---|
 | `/runs?language=ko&weeks=6` | 끝난 측정 주 확인 |
 | `/categories/{카테고리}/questions?language=ko` | 질문 목록 |
-| `/categories/{카테고리}/rankings?language=ko&week={주}&limit=20` | 통장 고르기(12/6 주 순위 상위 20곳). 주간 갱신에서는 부르지 않음 |
+| `/categories/{카테고리}/rankings?language=ko&week={주}&limit=20` | 통장 고르기(12/6 주 순위 상위 20곳). 주간 갱신에서는 부르지 않음. 앞 저장소의 스크립트가 씀. 이 저장소에는 없음 |
 | `/questions/{질문}/results?language=ko&week={주}` | 질문별 AI의 답과 추천 |
 
 화면은 API를 부르지 않습니다. 저장해 둔 값으로 만든 정적 파일이라 API가 끊겨도 지난주 화면이 열립니다.
@@ -123,5 +123,8 @@ GenRank API(`https://www.genrank.com/api/v2/`)에서 쓰는 경로:
 
 > 공모전 공고(2026-12-29 확인)는 쓴 도구와 AI가 한 범위를 적게 하며 정해진 표기 문구는 없습니다.
 
-Claude Code(Anthropic)를 썼습니다. 맡긴 부분은 기획 문서, 수집기와 계산기와 화면 코드, 화면 시안, 검사 코드, 화면 시안의 채점, 회사 분류(중개·운송 등)와 글 판정, 이 README와 소개 글 초안입니다.
-화면의 판정 문장과 횟수는 실행할 때 AI가 쓰는 것이 아니라 정해 둔 규칙을 코드가 계산합니다.
+- 쓴 도구: Claude Code와 Claude 모델(Anthropic), OpenMausBot(역할을 나눈 AI 봇 여러 개를 함께 돌리는 앱), Node.js, Playwright(검사와 영상 촬영), FFmpeg(영상 변환).
+- AI가 한 일: 작업 나누기와 감사, 기획 문서, 수집기·계산기·화면 코드, 화면 시안과 채점, 검사 코드, 회사 분류(중개·운송 등)와 글 판정, README·소개 글·제출 설명의 초안, 시연 영상 제작.
+- 참가자가 한 일: 방향 결정(첫 화면과 이름 고르기 포함)과 제출 전 최종 검토.
+
+서비스의 판정 문장과 횟수는 실행할 때 AI가 쓰지 않고 정해 둔 규칙을 코드가 계산합니다.

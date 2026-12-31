@@ -1,4 +1,4 @@
-// 화면 지침(design/지침.md) 7단계 검수 가운데 V13(axe), V14(360px, 44px)에 없던 것. 기준과 까닭은 verify/README.md 9장.
+// 화면을 만든 뒤 보는 일곱 가지 가운데 V13(axe), V14(360px, 44px)에 없던 것. 기준과 까닭은 verify/README.md 9장.
 // 기계가 정할 수 없는 항목은 통과로 치지 않는다. HUMAN과 c.human에 모아 "사람 확인 필요, 미확인"으로만 적는다.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,12 +22,19 @@ export const site = (f) => async (c) => { c.pages; const s = await openSite(c.di
 export const lines = (p) => p.evaluate(() => document.body.innerText.split('\n').map((x) => x.trim()).filter(Boolean));
 export const fresh = (now, before) => { const b = new Set(before); return now.filter((x) => !b.has(x)); };
 export const type = async (p, t) => { await p.locator(SEARCH).first().fill(t); await p.waitForTimeout(150); };
-const openAll = async (p) => {
+export const openAll = async (p) => {
   await p.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
   const g = p.locator('[data-check=glass]:visible').first(); if (await g.count()) { await g.evaluate((e) => e.click()); await p.waitForTimeout(500); } // 펼치기만 한다. 정말 눌리는지는 V15, V16이 본다. 손가락 누름은 화면을 여럿 열면 가끔 멈춘다
 };
 // 화면마다 볼 상태. 찾기 칸이 없으면 찾기 상태는 뺀다.
+// 이사의 안쪽 화면: 이름 쪽, 질문 쪽, 셈 방법 쪽과 이름 넣는 칸의 세 모습(아는 이름, 없는 이름, 비슷한 이름이 여럿)
+const enter = (t) => async (q) => { await q.locator('#q').fill(t); await q.locator('#q').press('Enter'); await q.waitForTimeout(100); };
+const inside = (c) => (c.inner.length < 3 ? [] : [
+  ...[['이름쪽', /\/moving-[^/]+\.html$/], ['질문쪽', /\/q-[^/]+\.html$/], ['셈방법', /\/all\.html$/]].flatMap(([id, re]) => { const u = c.inner.find((x) => re.test(x)); return u ? [{ id, url: u }, { id: `${id}-펼침`, url: u, act: openAll }] : []; }),
+  { id: '이름-없는이름', url: NAMES(c), act: enter(NOWHERE) }, { id: '이름-비슷한이름', url: NAMES(c), act: enter('이사') }, { id: '이름-담음', url: NAMES(c), act: async (q) => { await enter(NOWHERE)(q); await q.locator('#keep').click(); } },
+]);
 async function states(c, s) {
+  if (c.only) { const q = await s.page(HOME(c)), tabs = await q.locator('button[aria-controls]:visible').count(); await q.context().close(); return [{ id: '첫화면', url: HOME(c) }, ...Array.from({ length: tabs }, (_, i) => ({ id: `첫화면-칸${i + 1}`, url: HOME(c), act: (p) => p.locator('button[aria-controls]:visible').nth(i).click() })), { id: '첫화면-빈칸', url: HOME(c), act: (p) => p.locator('form button:visible').first().click() }, { id: '이름', url: NAMES(c) }, { id: '이름-펼침', url: NAMES(c), act: async (p) => { await p.locator('[data-n]:visible').last().click(); await openAll(p); } }, ...inside(c), { id: '없는주소', url: '/no-such-page' }]; }
   const [a, ...rest] = c.pages.pages.slice(0, 3).map((x) => x.url), p = await s.page(LIST(c)), has = await p.locator(SEARCH).count(), at = LIST(c) === HOME(c) ? '첫화면' : '목록';
   const pick = has ? (await p.locator('[data-check=pick]').first().textContent({ timeout: 2000 }).catch(() => '')).trim().slice(0, 2) : ''; const q = await s.page(HOME(c)), tabs = MORE(c).length ? await q.locator('button[aria-controls]:visible').count() : 0; await q.context().close(); await p.context().close();
   return [
@@ -38,13 +45,13 @@ async function states(c, s) {
     ...(LIST(c) === HOME(c) ? [] : [{ id: '목록', url: LIST(c) }, { id: '목록-펼침', url: LIST(c), act: openAll }]),
     ...(NAMES(c) ? [{ id: '이름', url: NAMES(c) }, { id: '이름-펼침', url: NAMES(c), act: async (q) => { await q.locator('[data-n]:visible').last().click(); await openAll(q); } }] : []),
     { id: '통장', url: a }, { id: '통장-펼침', url: a, act: openAll }, { id: '통장-없는주', url: `${a}?week=1999-01-03` }, ...rest.map((url, i) => ({ id: `통장${i + 2}`, url })),
-    { id: '없는주소', url: '/b/no-such-page/' },
+    ...inside(c), { id: '없는주소', url: '/b/no-such-page/' },
   ];
 }
 // 화면 셋씩 함께 연다. 결과는 목록의 차례대로 돌려준다.
 export async function each(list, f, n = 3) { const out = Array(list.length); let k = 0; await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (k < list.length) { const i = k++; out[i] = await f(list[i], i); } })); return out; }
 const visit = async (s, st, opt) => { const p = await s.page(st.url, opt); await st.act?.(p); return p; };
-const group = (list) => { const m = new Map(); for (const [k, v] of list) m.has(k) ? m.get(k).n++ : m.set(k, { v, n: 1 }); return [...m.values()].map(({ v, n }) => (n > 1 ? `${v} (같은 것 ${n}곳)` : v)); };
+export const group = (list) => { const m = new Map(); for (const [k, v] of list) m.has(k) ? m.get(k).n++ : m.set(k, { v, n: 1 }); return [...m.values()].map(({ v, n }) => (n > 1 ? `${v} (같은 것 ${n}곳)` : v)); };
 
 // ---------- V35 스크린샷 ----------
 // 그림의 점 가운데 가장 많은 색과 다른 점의 비율. 거의 0이면 빈 그림이다.
@@ -62,7 +69,7 @@ const MASK = (names) => {
   return [hit.length, document.body.innerText.match(new RegExp(names))?.[0] ?? ''];
 };
 export const v35 = site(async (c, s) => {
-  const dir = path.join(c.root, SHOTS), blank = await s.page('/pages.json'); drop(dir); fs.mkdirSync(dir, { recursive: true }); let n = 0, named = 0;
+  const dir = path.join(c.root, SHOTS), blank = await s.page(c.only ? '/404.html' : '/pages.json'); drop(dir); fs.mkdirSync(dir, { recursive: true }); let n = 0, named = 0;
   const blind = [], jobs = (await states(c, s)).flatMap((st) => [[st, 360, PHONE], [st, 1280, { viewport: { width: 1280, height: 800 } }]]);
   const bad = await each(jobs, async ([st, w, opt]) => {
     const p = await visit(s, st, opt), shot = async (tail) => { const f = `${st.id}-${w}${tail}.png`, png = await p.screenshot({ path: path.join(dir, f), fullPage: !tail, animations: 'disabled' }); n++; return [f, png]; };
@@ -121,7 +128,7 @@ export const v36 = site(async (c, s) => {
 });
 
 // ---------- V37 로딩, 빈 화면, 오류 ----------
-const CALLS = /\bfetch\s*\(|XMLHttpRequest|EventSource|\bimport\s*\(/;
+export const CALLS = /\bfetch\s*\(|XMLHttpRequest|EventSource|\bimport\s*\(/;
 // 스크립트 없이 지난 주 주소를 열었을 때 보이는 주, 그 까닭을 적은 안내, 안내의 링크가 닿는 곳에 지난 주가 모두 있는지
 const OLDWEEK = (all) => {
   const md = (w) => `${+w.slice(5, 7)}/${+w.slice(8)}`, has = (t, w) => new RegExp(`(?<!\\d)${md(w)}(?!\\d)`).test(t), see = [...document.querySelectorAll('[data-check=week]')].filter((e) => e.checkVisibility()).map((e) => e.dataset.week);
@@ -176,7 +183,7 @@ export const v37 = site(async (c, s) => {
 });
 
 // ---------- V38, V39 넘침, 잘림, 겹침, 가려짐 ----------
-const LAYOUT = (W) => {
+export const LAYOUT = (W) => {
   const out = [], who = (e) => `${e.tagName.toLowerCase()}${e.classList.length ? '.' + [...e.classList].join('.') : ''}`, say = (t) => `"${t.trim().replace(/\s+/g, ' ').slice(0, 16)}"`;
   const sw = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth); if (sw > W + 1) out.push(['w', `가로 ${sw}px. ${W}px를 넘음`]);
   const items = [], y0 = scrollY, stuck = new Set(), t = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -214,7 +221,7 @@ const LAYOUT = (W) => {
 };
 const look = async (p, w) => { const r = await p.evaluate(LAYOUT, w); return r.n ? r.out : [['0', '보이는 글자가 없음']]; };
 export const LONG = '아주긴이름을가진예시브랜드인터내셔널코리아프리미엄에디션 Internationalsuperlongname 2027';
-const LONGQ = '예시 질문입니다. 출장과 여행을 자주 다니는 사람이 기내에 들고 탈 수 있으면서 노트북과 옷을 함께 넣어도 가볍고 바퀴가 조용한 가방을 고르려면 어떤 브랜드를 먼저 봐야 하나요?';
+export const LONGQ = '예시 질문입니다. 출장과 여행을 자주 다니는 사람이 기내에 들고 탈 수 있으면서 노트북과 옷을 함께 넣어도 가볍고 바퀴가 조용한 가방을 고르려면 어떤 브랜드를 먼저 봐야 하나요?';
 export const FULL = 100, WEEKS = 12;
 export async function v38(c) {
   c.pages; const bad = [];
@@ -300,9 +307,10 @@ export const v39 = site(async (c, s) => {
     await p.context().close(); return out;
   }, 6);
   for (const w of [360, 390]) { const l = over.flat().filter(([k]) => k === w).map(([, v]) => v); if (l.length) all.push([`wide${w}`, `글자 ${big}%로 다 편 통장 ${c.pages.pages.length}쪽 가운데 ${l.length}쪽이 ${w}px에서 옆으로 넘침: ${l[0]}`]); }
+  if (c.only) all.push(...await (await import('./only-screens.mjs')).bigAll(c, s, grow, look));
   if (shown.some((n) => !n)) all.push(['shut', `주와 질문을 하나도 펴지 못한 통장 ${shown.filter((n) => !n).length}쪽`]);
   all.push(...await widened(c, s));
-  c.note = `360px에서 ${SCALES.join('%, ')}%, 브라우저 기본 글자 ${FONT}px. 통장 ${c.pages.pages.length}쪽은 다 펴서 360px와 390px`; return group(all);
+  c.note = `360px에서 ${SCALES.join('%, ')}%, 브라우저 기본 글자 ${FONT}px. ${c.only ? `이사 화면 ${c.inner.length + 2}쪽과 404` : `통장 ${c.pages.pages.length}쪽`}은 다 펴서 360px와 390px`; return group(all);
 });
 
 // ---------- V40 design.md에 없는 값 ----------

@@ -8,7 +8,7 @@ import { activeOf, methodOf, truth, world } from './server.mjs';
 
 // 배포 폴더에 내놓아도 되는 양. 까닭은 README 5장에 있다. 숫자를 올리려면 먼저 GenRank.com의 서면 허가를 확인한다.
 export const LIMIT = { categories: 5, books: 100, perCategory: 20, weeks: 12, valuesPerFile: 2000 };
-const KOR = '이 서비스가 계산한';
+const KOR = '이 서비스가 계산한', MINE = '겹쳐 센 건 이 서비스예요'; // 통장 화면의 말과 이사 화면의 말(감사 214번)
 
 // ---------- V29 판정은 이 서비스의 계산 ----------
 // GenRank의 판정, 발견, 보증처럼 읽히는 말. "GenRank.com이 판정한 것이 아닙니다"와 "GenRank.com의 자료로 이 서비스가 계산한"은 괜찮다.
@@ -19,15 +19,15 @@ const CLAIM = {
 // "GenRank.com의 이 브랜드 원문 ↗"만 든 문단은 거기서 끝난다. 다음 문단의 "판정"과 한 문장으로 붙여 읽지 않는다. 다른 줄바꿈은 그대로 붙여 읽는다.
 const endLinks = (h) => parse(h.toString().replace(/(원문 ↗)(<\/a>\s*<\/p>)/g, '$1. $2'));
 export async function v29(c) {
-  const lines = [...new Set([...c.truth.values()].flatMap((t) => t.weeks.flatMap((w) => w.total.parts)))], books = new Set(c.pages.pages.map((x) => x.url));
+  const lines = [...new Set([...c.truth.values()].flatMap((t) => t.weeks.flatMap((w) => w.total.parts)))], books = new Set(c.pages.pages.map((x) => x.url)), mine = new Set(c.inner.length > 2 ? [c.pages.home ?? '/', c.pages.names, ...c.inner] : []);
   const judged = (u, t) => books.has(u) || lines.some((l) => t.includes(l));
-  const bad = [...everyPage(c, c.allUrls, (h, u) => { const t = seenText(h); return judged(u, t) && !t.includes(KOR) ? [`판정이 있는 화면에 "${KOR}" 없음`] : []; }), ...words(CLAIM, endLinks)(c)];
+  const bad = [...everyPage(c, c.allUrls, (h, u) => { const t = seenText(h); return [...(judged(u, t) && !t.includes(KOR) ? [`판정이 있는 화면에 "${KOR}" 없음`] : []), ...(mine.has(u) && !t.includes(MINE) ? [`센 수가 있는 화면에 "${MINE}" 없음`] : [])]; }), ...words(CLAIM, endLinks)(c)];
   if (bad.length) return bad;
   // 글이 있어도 스타일로 가리면 안 보인다. 첫 페이지와 통장 3개를 실제로 열어 본다.
   const s = await openSite(c.dist);
   try {
     for (const u of sample(c)) for (const width of [360, 1280]) {
-      const p = await s.page(u, { viewport: { width, height: 800 } }), want = ['출처: GenRank.com', 'Source: GenRank.com', ...(judged(u, seenText(c.html(u))) ? [KOR] : [])];
+      const p = await s.page(u, { viewport: { width, height: 800 } }), want = ['출처: GenRank.com', 'Source: GenRank.com', ...(judged(u, seenText(c.html(u))) ? [KOR] : []), ...(mine.has(u) ? [MINE] : [])];
       const lost = await p.evaluate((l) => l.filter((w) => {
         const has = (e) => e.textContent.replace(/\s+/g, ' ').includes(w), all = [...document.body.querySelectorAll('*')].filter((e) => !['SCRIPT', 'STYLE'].includes(e.tagName) && has(e) && ![...e.children].some(has));
         return !all.some((e) => { const b = e.getBoundingClientRect(); return e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && b.width >= 8 && b.height >= 8 && b.right > 0 && b.bottom + scrollY > 0; });
@@ -165,8 +165,9 @@ export function v33(c) {
     } else if (/\.(json|m?js|txt|xml|webmanifest|ya?ml|map)$/i.test(f)) { const t = read(f); v = dataValues(t); weekKeys(t).forEach((w) => weeks.add(w)); }
     total += v; over(`${n}: 한 파일의 값`, v, LIMIT.valuesPerFile);
   }
+  const n = c.only ? c.cells.length : c.pages.pages.length; // 이사 전용 저장소에서는 이름 쪽이 있는 이사 통장
   over('화면에 내놓은 주', weeks.size, LIMIT.weeks);
-  over(`배포 폴더 전체의 값(통장 ${c.pages.pages.length}개 x ${LIMIT.valuesPerFile})`, total, c.pages.pages.length * LIMIT.valuesPerFile);
-  c.note = `통장 ${c.pages.pages.length}개, 주 ${weeks.size}개, 데이터 값 ${total}개`;
+  over(`배포 폴더 전체의 값(통장 ${n}개 x ${LIMIT.valuesPerFile})`, total, n * LIMIT.valuesPerFile);
+  c.note = `통장 ${n}개, 주 ${weeks.size}개, 데이터 값 ${total}개`;
   return bad;
 }

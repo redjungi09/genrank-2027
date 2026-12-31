@@ -108,6 +108,11 @@ export async function countCited(c) {
 }
 export async function v71(c) {
   const p = await countCited(c); if (p.bad.length) return p.bad;
+  if (!p.cited && c.only) {
+    // 어느 주소를 AI가 인용했는지는 원본에만 있다. 그래서 저장소의 바깥 글 주소를 모두 센다. 인용한 글은 그 안에 있으므로 이 수가 한도 안이면 인용한 글도 한도 안이다
+    const all = new Map(); for (const [f, t] of p.files) if (!f.startsWith('verify/')) for (const a of addressesIn(t).keys()) if (!/(^|\.)(invalid|example\.org)(?=[/?]|$)|^redjungi09\.github\.io|^sitemaps\.org/.test(a.split(/[/?]/)[0])) all.set(a, f);
+    c.note = `바깥 글 주소를 모두 세어 ${all.size}개(인용한 글은 이 가운데 일부). ${LIMIT}개까지. ${p.from}`; return all.size <= LIMIT ? [] : [`바깥 글 주소가 ${all.size}개. ${LIMIT}개까지만 공개함(결정 0054)`];
+  }
   if (!p.cited) throw new Missing('원본 응답(raw/)이 이 컴퓨터에 없어 어느 주소가 AI가 인용한 글인지 알 수 없음');
   const n = p.at.size, live = [...p.at.values()].filter((x) => [...x.files].some((f) => f.startsWith('배포판 '))).length;
   const own = [...p.at.keys()].filter(isGenrank).length;

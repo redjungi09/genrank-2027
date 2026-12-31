@@ -268,6 +268,7 @@ async function tardy(s, list) {
   return [...tell(out.stale, ([u, d, t]) => `${u}: ${d}에 열면 이미 지난 날을 약속함: "${t.slice(0, 50)}"`), ...tell(out.silent, ([u, d]) => `${u}: ${d}에 열어도 새 주가 늦었다는 안내가 없음`), ...tell(out.lost, ([u, d]) => `${u}: ${d}에 열면 늦었다고만 하고 언제 다시 볼지 없음`), ...tell(out.early, ([u, d]) => `${u}: 아직 늦지 않은 ${d}에 늦었다고 함`), ...tell(out.mute, ([u, d]) => `${u}: 제때인 ${d}에 다음에 볼 날짜가 없음`)];
 }
 export const v51 = site(async (c, s) => {
+  if (c.only) { const week = JSON.parse(read(path.join(c.root, 'data', 'moving.json'))).screen.week, list = c.inner.map((url) => ({ url, week })); c.note = `안쪽 화면 ${list.length}쪽을 ${week} 주에서 ${DAYS.join('일, ')}일 뒤로 열어 봄`; return tardy(s, list); }
   const list = c.pages.pages.filter((p) => c.truth.get(p.slug)).map((p) => ({ url: p.url, week: c.truth.get(p.slug).weeks.at(-1).week })), bad = await tardy(s, list);
   c.note = `통장 ${list.length}쪽을 마지막 주에서 ${DAYS.join('일, ')}일 뒤로 열어 봄`; return bad;
 });

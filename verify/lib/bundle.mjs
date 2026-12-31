@@ -85,7 +85,7 @@ export async function v69(c) {
 
 // ---------- V68 공개 꾸러미 ----------
 // 파일 목록은 scripts/public-repo.mjs --list(한 줄에 경로 하나, HEAD 기준)가 말한 것. 그 옵션이 없거나 여기가 공개 폴더면 HEAD의 파일 전부.
-// 공개 폴더는 기록째 올라가므로 지난 커밋의 파일과 커밋 글도 본다. 옛 폴더의 기록은 공개하지 않으므로(결정 0049) 보지 않는다
+// 공개 폴더와 남이 받은 이사 전용 저장소는 기록째 공개되므로 지난 커밋의 파일과 커밋 글도 본다. 옛 폴더의 기록은 공개하지 않으므로(결정 0049) 보지 않는다
 const LISTER = 'scripts/public-repo.mjs', SPEAKERS = [LISTER, 'scripts/publish.mjs']; // 공개 저장소의 커밋 글을 적는 곳. 목록에 없어도 본다
 export async function publicFiles(c) {
   const git = async (...a) => { const r = await c.git(...a); if (r.code) throw new ToolProblem(`git ${a[0]}: ${r.stderr.trim().slice(0, 160)}`); return r.stdout; }, bad = [];
@@ -114,11 +114,12 @@ export async function v68(c) {
   const extra = SPEAKERS.filter((f) => head.has(f) && !list.includes(f)), body = load([...list, ...extra].map((f) => head.get(f)));
   for (const f of list) bad.push(...oldIn(f, body.get(head.get(f)), head.get(f)));
   for (const f of extra) bad.push(...oldIn(f, body.get(head.get(f)), head.get(f)).map((m) => `${m} (공개 목록에는 없지만 공개 저장소의 커밋 글을 적는 곳)`));
-  if (isPublic) {
+  let commits = 0, history = ''; if (isPublic || c.only) {
     const now = new Set(head.values()), past = (await git('rev-list', '--all', '--objects')).split('\n').map((l) => [l.slice(0, 40), l.slice(41)]).filter(([h, p]) => p && !now.has(h)), old = load(past.map(([h]) => h));
     for (const [h, p] of past) if (old.has(h)) bad.push(...oldIn(p, old.get(h), h).map((m) => `지난 커밋의 ${m}`));
-    for (const x of (await git('log', '--all', '--format=%h%x00%B%x01')).split('\x01')) { const [h, t] = x.trim().split('\0'); if (t && countOld(t)) bad.push(`커밋 글 ${h}에 옛 앱 이름`); }
+    for (const x of (await git('log', '--all', '--format=%h%x00%B%x01')).split('\x01')) { const [h, t] = x.trim().split('\0'); if (h) commits++; if (t && countOld(t)) bad.push(`커밋 글 ${h}에 옛 앱 이름`); }
+    history = `. 지난 커밋까지 ${commits}개${(await git('rev-parse', '--is-shallow-repository')).trim() === 'true' ? '(얕은 복제라 앞의 커밋은 못 봄)' : ''}`;
   }
   const images = list.filter((f) => IMAGE.test(f)).length; if (images) c.human.push(`공개 꾸러미의 그림·PDF·영상 ${images}개에 옛 앱 이름이 없음 (V68은 그 안의 글자를 못 읽음)`);
-  c.note = `${from} ${list.length}개`; return bad;
+  c.note = `${from} ${list.length}개${history}`; return bad;
 }

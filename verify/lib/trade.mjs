@@ -59,12 +59,20 @@ export function finder(o) {
     return hit;
   };
 }
+// 이사 전용 저장소에는 다른 업종의 이름을 적은 자료가 없다. 이름 대신 업종 번호로 본다: 통장과 장부가 모두 이사의 것이고, 자료와 화면에 GenRank의 다른 업종 이름표(products-…, services-…)가 없음
+async function alone(c) {
+  const p = await parts(c), bad = [...p.bad], ours = new Set(c.cells.map((x) => x.bankbook.slug)); let n = 0;
+  for (const x of c.cells) if (x.bankbook.categoryId !== OURS) bad.push(`${x.bankbook.slug}: 이사가 아닌 업종(${x.bankbook.categoryId})의 통장`);
+  for (const k of c.ledgers.keys()) if (!ours.has(k)) bad.push(`장부 ${k}: 이사 통장에 없는 장부`);
+  for (const [f, t] of p.files) { if (CODE.test(f) || PROSE.test(f)) continue; n++; const l = [...new Set(t.match(/(?<![\w-])(?:products|services)-[a-z]+(?:-[a-z]+)*/g) ?? [])].filter((x) => x !== OURS); if (l.length) bad.push(`${f}: 다른 업종의 이름표 ${l.slice(0, 3).join(', ')}`); }
+  c.note = `통장 ${ours.size}개가 모두 이사. 자료와 화면 파일 ${n}개에 다른 업종 이름표 0. 다른 업종의 브랜드 이름은 앞 저장소에서만 견줌`; return bad;
+}
 const groupOf = (f) => { const m = f.match(/^(배포판 |지난 커밋의 )?(.*)$/), p = m[2].split('/'); return (m[1] ?? '') + (p.length === 1 ? '맨 위 파일' : p[0] === 'data' && p.length === 2 ? 'data/ 낱개 파일' : `${p.slice(0, p.length > 2 ? 2 : 1).join('/')}/`); };
 export async function v73(c) {
   const from = (await c.git('config', '--get', 'genrank.oldRepo')).stdout.trim(), src = headFiles(from || c.root, (f) => /^data\/cells\/[^/]+\.json$/.test(f) || f === 'data/names.json');
   if (from && !src?.size) return ['genrank.oldRepo가 가리키는 앞 저장소에서 통장 자료를 읽지 못해 다른 업종의 이름을 모름'];
   const o = others(src ?? new Map()); if (o.madeUp && !from) { c.note = '지어낸 예시 통장만 있는 저장소라 새어 나갈 자료가 없음'; return []; }
-  if (!o.books) { if (from) return ['앞 저장소에 다른 업종 통장이 하나도 없어 무엇을 막을지 모름']; throw new Missing('다른 업종의 이름을 적은 통장 자료가 이 저장소에 없음. 공개하지 않은 앞 저장소에서만 볼 수 있음'); }
+  if (!o.books) { if (from) return ['앞 저장소에 다른 업종 통장이 하나도 없어 무엇을 막을지 모름']; if (c.only) return alone(c); throw new Missing('다른 업종의 이름을 적은 통장 자료가 이 저장소에 없음. 공개하지 않은 앞 저장소에서만 볼 수 있음'); }
   const p = await parts(c), bad = [...p.bad], look = finder(o), hits = new Map();
   for (const [f, t] of p.files) { const h = look(f.replace(/^(배포판|지난 커밋의) /, ''), t); if (h.length) hits.set(f, h); }
   const file = path.join(c.root, NEEDED), table = fs.existsSync(file) ? JSON.parse(read(file)).files ?? {} : {}; let let_ = 0;

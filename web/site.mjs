@@ -117,7 +117,9 @@ export function buildSite({ root, data, out = path.join(root, 'dist'), cited = S
     inner('index.html', namesMeta(moving), namesBody(moving, index), 'names');
     for (const n of s.names.filter((x) => index.slugs[x.name])) {
       const info = nameInfo(s, n);
-      inner(`${index.slugs[n.name]}.html`, { title: `${n.name}: ${info.verdict} · ${APP}`, desc: `${n.name}: ${info.week}. 회사 안내를 줄인 말과 ${s.dotWeeks.length}주 추천 칸을 보고, 업체에 보낼 문자를 복사해요.` }, namesBody(moving, { ...index, name: n.name }), 'names');
+      // 화면의 두 줄을 검색 설명에서는 한 줄로 잇는다. 마침표가 겹치지 않게 떼고 붙인다(감사 235번)
+      const week = info.week.split('\n').map((line) => line.replace(/\.$/, '')).join('. ');
+      inner(`${index.slugs[n.name]}.html`, { title: `${n.name}: ${info.verdict} · ${APP}`, desc: `${n.name}: ${week}. 회사 안내를 줄인 말과 ${s.dotWeeks.length}주 추천 칸을 보고, 업체에 보낼 문자를 복사해요.` }, namesBody(moving, { ...index, name: n.name }), 'names');
     }
     for (const q of index.questions) {
       q.links = Object.fromEntries(Object.entries(index.slugs).map(([k, v]) => [k, `${v}.html`]));
@@ -135,7 +137,8 @@ export function buildSite({ root, data, out = path.join(root, 'dist'), cited = S
   if (!movingOnly) write('pages.json', `${JSON.stringify({ schema: 'pages/1', home: '/', ...(moving ? { list: `/${LIST}`, names: `/${NAMES}` } : {}), pages: books.map((b) => ({ url: `/b/${b.slug}/`, slug: b.slug })) })}\n`);
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', ...(moving ? [NAMES, ...extra, ...(movingOnly ? [] : [LIST])] : []), ...(movingOnly ? [] : books.filter((b) => !b.hide).map((b) => `b/${b.slug}/`))].map((u) => `<url><loc>${siteUrl}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
   write('.nojekyll', '');
-  for (const f of ['style.css', 'app.js']) fs.copyFileSync(path.join(WEB, f), path.join(next, f));
+  // style.css와 app.js는 통장 화면만 쓴다. 이사 화면만 내는 배포판에는 넣지 않는다(감사 236번)
+  if (!movingOnly) for (const f of ['style.css', 'app.js']) fs.copyFileSync(path.join(WEB, f), path.join(next, f));
 
   if (fs.existsSync(out)) fs.renameSync(out, old);
   fs.renameSync(next, out);

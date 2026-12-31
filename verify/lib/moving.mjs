@@ -11,7 +11,7 @@ const sum = (l) => l.reduce((a, b) => a + b, 0), num = (n) => n.toLocaleString('
 const bare = (t) => t.replace(/[\s\u00A0]+/g, '');
 // 이사 화면이 없는 판(포크, 예시)은 볼 것이 없다. 제품 코드에는 있는데 화면이나 자료만 없으면 떨어뜨린다
 function moving(c) {
-  const m = json(c, 'data/moving.json'), pages = NAMES(c) && LIST(c) !== HOME(c), code = fs.existsSync(path.join(c.root, 'web/moving-view.mjs'));
+  const m = json(c, 'data/moving.json'), pages = NAMES(c) && (c.only || LIST(c) !== HOME(c)), code = fs.existsSync(path.join(c.root, 'web/moving-view.mjs'));
   if (!m && !pages && !code) return null;
   if (!m) throw new Missing('data/moving.json 없음'); if (!pages) throw new Missing('pages.json에 이사 화면(names)과 옮긴 목록(list)이 없음');
   return { m, s: m.screen ?? {}, firms: json(c, 'data/moving-firms.json') ?? {} };
@@ -86,7 +86,7 @@ const tapped = async (c, { s, T, companies }) => site(async (_, w) => {
   for (const [i, b] of list.entries()) {
     const n = s.names.find((y) => y.name === names[i]); if (!n) continue; await b.click(); const g = await at.of(q), e = [], col = (k) => n.dots.map((d) => d.at(k)), now = col(-1), say = (f, t) => { if (!bare(g[f]).includes(bare(t))) e.push(`"${t}"이(가) 없음`); };
     say('verdict', n.short); say('pick', `${md(T.week)} 주 AI ${now.filter((y) => y !== 2).length}곳 중 ${now.filter((y) => y === 1).length}곳`); if (s.dotWeeks.length > 1) { const y = col(-2); say('pick', `${md(s.dotWeeks.at(-2))} 주는 ${y.filter((z) => z !== 2).length}곳 중 ${y.filter((z) => z === 1).length}곳`); }
-    if (n.tie?.rec) { say('tie', n.tie.tied ? `${num(n.tie.rec)}개 중 ${num(n.tie.tied)}개` : `${num(n.tie.rec)}개 가운데`); if (n.tie.old) say('tie', `없는 AI의 답 ${num(n.tie.old)}개`); if (!n.tie.tied && !/없음|없습니다/.test(g.tie)) e.push('0개인데 없다고 적지 않음'); } else if (!n.tie && g.tie) e.push('이어 주지 않는 이름에 누리집 줄이 보임');
+    if (n.tie?.rec) { say('tie', n.tie.tied ? `${num(n.tie.rec)}개 중 ${num(n.tie.tied)}개` : `${num(n.tie.rec)}개 가운데`); if (n.tie.old) say('tie', `없는 AI의 답 ${num(n.tie.old)}개`); if (!n.tie.tied && !/없음|없습니다/.test(g.tie)) e.push('0개인데 없다고 적지 않음'); } else if (!n.tie && g.tie) e.push('이어 주지 않는 이름에 홈페이지 줄이 보임');
     say('sms', `${n.short} 견적`); e.push(...await letter(q));
     n.dots.forEach((d, k) => { const y = g.dots[k]; if (!y || y[0] !== s.dotAis[k] || JSON.stringify(y[1]) !== JSON.stringify(d) || !y[2].includes(`${d.filter((z) => z === 1).length}주 추천`)) e.push(`${s.dotAis[k]} 칸이 자료와 다름`); });
     if (e.length) bad.push(`이름 화면에서 "${n.name}"을(를) 누르면 ${e.slice(0, 2).join(', ')}`);
@@ -103,15 +103,15 @@ const tapped = async (c, { s, T, companies }) => site(async (_, w) => {
 // 스크립트 없이 읽는 HTML에서 본다. 갱신이 늦을 때의 알림은 V52가, 출처 문구는 V07이 세 화면 모두에서 본다
 export function v66(c) {
   const M = moving(c); if (!M) { c.note = '이사 화면이 없는 판'; return []; }
-  const home = HOME(c), list = LIST(c), names = NAMES(c), seen = {}, week = { [home]: M.s.week, [names]: M.s.week, [list]: c.cells.map((x) => x.weeks.at(-1).week).sort().at(-1) }, to = (h, u) => new Set(h.querySelectorAll('a[href]').filter((a) => !/display:\s*none/.test(a.getAttribute('style') ?? '') && !a.hasAttribute('hidden') && squash(a.text)).map((a) => new URL(a.getAttribute('href'), `http://x${u}`)).filter((y) => y.host === 'x').map((y) => y.pathname));
-  const need = { [home]: [list, names], [list]: [], [names]: [home] }; // 목록에서 첫 화면으로 돌아가는 길은 아직 없다(감사 189번)
-  c.note = `${home}, ${list}, ${names}`;
+  const home = HOME(c), list = LIST(c), names = NAMES(c), seen = {}, week = { [list]: c.cells.map((x) => x.weeks.at(-1).week).sort().at(-1), ...Object.fromEntries([home, names, ...c.inner].map((u) => [u, M.s.week])) }, end = c.cells.map((x) => x.weeks.at(-1).week).sort().at(-1), views = [...new Set([home, list, names, ...c.inner])], to = (h, u) => new Set(h.querySelectorAll('a[href]').filter((a) => !/display:\s*none/.test(a.getAttribute('style') ?? '') && !a.hasAttribute('hidden') && squash(a.text)).map((a) => new URL(a.getAttribute('href'), `http://x${u}`)).filter((y) => y.host === 'x').map((y) => y.pathname));
+  const need = { ...Object.fromEntries(c.inner.map((u) => [u, [home]])), [list]: [], [names]: [home], [home]: [names, ...(list === home ? [] : [list])] }; // 목록에서 첫 화면으로 돌아가는 길은 아직 없다(감사 189번)
+  c.note = `${[...new Set([home, list, names])].join(', ')}${c.inner.length ? `, 안쪽 ${c.inner.length}쪽` : ''}`;
   // 이사 자료가 통장보다 옛 주면 첫 화면만 지난주에 머문다. 갱신이 한쪽만 된 것이다
-  const late = M.s.week < week[list] ? [`이사 화면은 ${M.s.week} 주인데 통장은 ${week[list]} 주까지 있음`] : [];
-  return late.concat(everyPage(c, [home, list, names], (h, u) => {
+  const late = M.s.week < end ? [`이사 화면은 ${M.s.week} 주인데 통장은 ${end} 주까지 있음`] : [];
+  return late.concat(everyPage(c, views, (h, u) => {
     const bad = [], get = (n) => h.querySelector(`meta[name="${n}"],meta[property="${n}"]`)?.getAttribute('content') ?? '', go = to(h, u), src = h.querySelectorAll('p,li,footer,small').map((e) => squash(e.text)).filter((t) => /출처: ?GenRank\.com/.test(t));
     for (const y of need[u]) if (!go.has(y)) bad.push(`${y}(으)로 가는 링크가 없음`);
-    if (!squash(h.querySelector('main')?.text ?? '').includes(md(week[u])) && !h.text.includes(week[u])) bad.push(`가장 새 측정 주 ${md(week[u])}이(가) 없음`); else if (u !== list && !src.some((t) => t.includes(md(week[u])))) bad.push(`출처 옆에 측정 주 ${md(week[u])}이(가) 없음`);
+    if (!squash(h.querySelector('main')?.text ?? '').includes(md(week[u])) && !h.text.includes(week[u])) bad.push(`가장 새 측정 주 ${md(week[u])}이(가) 없음`); else if ((u !== list || list === home) && !src.some((t) => t.includes(md(week[u])))) bad.push(`출처 옆에 측정 주 ${md(week[u])}이(가) 없음`);
     for (const [k, v] of [['제목', h.querySelector('title')?.text ?? ''], ['설명', get('description')], ['공유 제목', get('og:title')], ['공유 설명', get('og:description')]]) { if (!v.trim()) bad.push(`${k}이(가) 비어 있음`); else if (seen[k + v]) bad.push(`${k}이(가) ${seen[k + v]}와 같음`); seen[k + v] = u; }
     const canon = h.querySelector('link[rel=canonical]')?.getAttribute('href') ?? '', own = (x) => { try { return new URL(x).pathname.endsWith(u); } catch { return false; } }; if (!own(canon)) bad.push(`정식 주소(canonical)가 이 화면의 것이 아님: "${canon}"`); if (!own(get('og:url'))) bad.push('공유 주소(og:url)가 이 화면의 것이 아님');
     const pic = get('og:image'); if (!pic) bad.push('공유 그림이 없음'); else { const f = walk(c.dist).map((y) => `/${path.relative(c.dist, y).replaceAll('\\', '/')}`).find((y) => new URL(pic).pathname.endsWith(y)); if (!f) bad.push(`공유 그림 파일이 배포 폴더에 없음: ${pic}`); }

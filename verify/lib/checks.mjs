@@ -15,6 +15,9 @@ import { v65, v66 } from './moving.mjs';
 import { v67, v68, v69 } from './bundle.mjs';
 import { v70, v71, v72, v74 } from './cited.mjs';
 import { v73 } from './trade.mjs';
+import { innerOf, onlyOf, pagesOf, v75 } from './only.mjs';
+import * as O from './only-screens.mjs';
+import { v76 } from './describe.mjs';
 import { HOME, LIST, MORE, NAMES, v35, v36, v37, v38, v39, v40, v41, v42 } from './design.mjs';
 import { v43, v44, v45, v46, v47, v48, v49, v50, v51, v52, v53, v54, v55, v56, v57 } from './product.mjs';
 import { alone, md } from './past.mjs';
@@ -45,10 +48,12 @@ export function makeContext(root) {
     get truth() { return once('truth', () => new Map(c.cells.map((x) => [x.bankbook.slug, compute(x)]))); },
     get ledgers() { return once('ledgers', () => { const l = walk(c.dir('ledger')).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(read(f))); if (!l.length) throw new Missing('장부 파일(ledger/1)이 하나도 없음'); return new Map(l.map((x) => [x.slug, x])); }); },
     get dist() { return c.dir('dist'); },
-    get pages() { return once('pages', () => { const f = path.join(c.dist, 'pages.json'); if (!fs.existsSync(f)) throw new Missing(`${c.cfg.dist}/pages.json 없음`); const p = JSON.parse(read(f)); if (!p.pages?.length) throw new Missing('pages.json에 통장 주소가 없음'); return p; }); },
+    get pages() { return once('pages', () => { const f = path.join(c.dist, 'pages.json'); if (!fs.existsSync(f)) { if (c.only) { if (!fs.existsSync(path.join(c.dist, 'index.html'))) throw new Missing(`${c.cfg.dist}/index.html 없음`); return pagesOf(); } throw new Missing(`${c.cfg.dist}/pages.json 없음`); } const p = JSON.parse(read(f)); if (!p.pages?.length) throw new Missing('pages.json에 통장 주소가 없음'); return p; }); },
     file(url) { const p = decodeURIComponent(url.split(/[?#]/)[0]); const f = path.join(c.dist, p); return fs.existsSync(f) && fs.statSync(f).isDirectory() ? path.join(f, 'index.html') : f; },
     html(url) { return once('html:' + url, () => { const f = c.file(url); if (!fs.existsSync(f)) return null; return parse(read(f), { comment: true }); }); },
-    get allUrls() { return [c.pages.home ?? '/', ...MORE(c), ...c.pages.pages.map((p) => p.url)]; },
+    get only() { return once('only', () => onlyOf(c)); }, // 이사 전용 저장소인지(lib/only.mjs)
+    get inner() { return once('inner', () => innerOf(c)); }, // 이름 쪽, 질문 쪽, 셈 방법 쪽
+    get allUrls() { return [c.pages.home ?? '/', ...MORE(c), ...c.inner, ...c.pages.pages.map((p) => p.url)]; },
     cmd(k) { const v = c.cfg.commands?.[k]; if (!v) throw new Missing(`verify.config.json의 commands.${k} 없음`); if (k !== 'demo' && v[0] !== 'node') throw new Missing(`commands.${k}는 node로 시작해야 함`); return v; },
     get git() { return once('git', () => { if (!fs.existsSync(path.join(root, '.git'))) throw new Missing('git 저장소가 아님'); return (...a) => run('git', ['-c', 'core.quotepath=off', '-C', root, ...a]); }); },
   };
@@ -395,17 +400,21 @@ export function seenText(h) {
   x.querySelectorAll('[style]').forEach((n) => { if (/display:\s*none|visibility:\s*hidden|font-size:\s*0(?![.\d])|opacity:\s*0(?![.\d])/.test(n.getAttribute('style'))) n.remove(); });
   return squash(x.text);
 }
+// GenRank가 AI에게 물은 질문은 우리가 쓴 말이 아니라 그대로 옮긴 제목이다. 칸 파일에 있는 질문과 글자가 모두 같은 곳만 빼고, 한 글자라도 다르면 우리 말로 본다
+const unasked = (c, t) => [...new Set(c.cells.flatMap((x) => x.questions.map((q) => q.text)))].reduce((s, q) => s.replaceAll(q, ' '), t).replace(/품질이나 판매 순위가 아니에요/g, ' '); // 끝의 말은 순위가 아니라고 알리는 안내다
 export const words = (list, tidy = (h) => h) => (c) => {
   const hit = (t) => Object.entries(list).flatMap(([k, re]) => { const m = t.match(re); return m ? [`${k}: "${m[0]}"`] : []; });
   const js = walk(c.dist).filter((f) => /\.m?js$/.test(f)).flatMap((f) => hit((read(f).match(/(["'`])(?:(?!\1).)*[가-힣₩￦](?:(?!\1).)*\1/g) ?? []).join(' ')).map((m) => `${path.relative(c.dist, f)}: ${m}`));
-  return [...everyPage(c, c.allUrls, (h) => hit(visibleText(tidy(h)) + ' ' + h.querySelectorAll('script').map((s) => (s.text.match(/(["'`])(?:(?!\1).)*[가-힣₩￦](?:(?!\1).)*\1/g) ?? []).join(' ')).join(' '))), ...js];
+  return [...everyPage(c, c.allUrls, (h) => hit(unasked(c, visibleText(tidy(h))) + ' ' + h.querySelectorAll('script').map((s) => (s.text.match(/(["'`])(?:(?!\1).)*[가-힣₩￦](?:(?!\1).)*\1/g) ?? []).join(' ')).join(' '))), ...js];
 };
 const EXCLUDED = /의료|병원|의원|치과|한의|성형|피부과|의약|약국|영양제|건강기능|탈모|다이어트|육아|유아|아기|기저귀|분유|교육|학원|과외|입시|학습|청소년|어린이|키즈|자동차|중고차|타이어|운전|렌터카|금융|은행|보험|카드|증권|대출|주류|소주|맥주|와인|위스키|막걸리|전통주/;
 const v11 = (c) => [...c.cells.filter((x) => EXCLUDED.test(x.bankbook.category)).map((x) => `${x.bankbook.slug}: 뺄 카테고리 "${x.bankbook.category}"`), ...c.pages.pages.filter((p) => !c.truth.has(p.slug)).map((p) => `${p.url}: 칸 파일이 없는 통장`)];
 
 // ---------- 브라우저 ----------
 const site = (f, opt) => async (c) => { c.pages; const s = await openSite(c.dist, opt); try { return await f(c, s); } finally { await s.close(); } };
-export const sample = (c) => [c.pages.home ?? '/', ...MORE(c), ...c.pages.pages.slice(0, 3).map((p) => p.url)];
+// 이사의 안쪽 화면은 종류마다 하나씩 본다: 이름 쪽, 질문 쪽, 셈 방법 쪽
+export const innerKinds = (c) => [/\/moving-[^/]+\.html$/, /\/q-[^/]+\.html$/, /\/all\.html$/].flatMap((re) => c.inner.find((u) => re.test(u)) ?? []);
+export const sample = (c) => [c.pages.home ?? '/', ...MORE(c), ...innerKinds(c), ...c.pages.pages.slice(0, 3).map((p) => p.url)];
 const v13 = site(async (c, s) => {
   const bad = [];
   for (const u of sample(c)) {
@@ -509,7 +518,7 @@ export function seedRaw(c, d) {
   return n;
 }
 // 그 주의 칸이 있는데 화면에는 없는 통장
-export const unseen = (x, week) => x.pages.pages.filter((p) => x.cells.some((y) => y.bankbook.slug === p.slug && y.weeks.some((w) => w.week === week)) && !x.html(p.url)?.querySelector(`[data-check=week][data-week="${week}"]`)).map((p) => p.url);
+export const unseen = (x, week) => x.only ? O.unseenOnly(x, week) : x.pages.pages.filter((p) => x.cells.some((y) => y.bankbook.slug === p.slug && y.weeks.some((w) => w.week === week)) && !x.html(p.url)?.querySelector(`[data-check=week][data-week="${week}"]`)).map((p) => p.url);
 export const lastLine = (t) => t.trim().split('\n').filter((l) => l.trim() && !/^Node\.js v/.test(l)).slice(-2).join(' / ').slice(0, 200);
 async function v19(c) {
   c.cmd('collect'); const bad = [], week = nextWeek(c), D = [copyProject(c), copyProject(c)]; // 월요일에 받아 둔 파일이 일요일 검사를 돕지 못하게 폴더를 나눈다
@@ -569,7 +578,7 @@ const v17 = async (c) => {
     } finally { drop(d); }
   }
   const s = await openSite(c.dist);
-  try { for (const u of c.pages.pages.slice(0, 3).map((x) => x.url)) { const p = await s.page(u); const t = await p.locator('[data-check=balance]:visible').first().innerText({ timeout: 2000 }).catch(() => ''); if (!/\d+번 물어/.test(t)) bad.push(`${u}: 바깥 연결을 끊으면 잔고가 안 보임`); } } finally { await s.close(); }
+  try { if (c.only) bad.push(...await O.offlineShown(c, s)); for (const u of c.pages.pages.slice(0, 3).map((x) => x.url)) { const p = await s.page(u); const t = await p.locator('[data-check=balance]:visible').first().innerText({ timeout: 2000 }).catch(() => ''); if (!/\d+번 물어/.test(t)) bad.push(`${u}: 바깥 연결을 끊으면 잔고가 안 보임`); } } finally { await s.close(); }
   return bad;
 };
 
@@ -654,7 +663,7 @@ async function v27(c) {
 }
 async function v28(c) {
   const s = await openSite(c.dist), bad = [], got = []; let again = 0;
-  try { for (const u of [c.pages.home ?? '/', ...MORE(c), c.pages.pages[0].url]) { const r = await s.lighthouse(u); got.push(`${u} 접근성 ${r.accessibility} 검색 ${r.seo}`); again += r.again; for (const [k, n] of [['accessibility', '접근성'], ['seo', '검색 노출']]) if (!(r[k] >= 90)) bad.push(`${u}: Lighthouse ${n} ${r[k]}점. 90점 이상이어야 함`); } } finally { await s.close(); }
+  try { for (const u of [c.pages.home ?? '/', ...MORE(c), ...innerKinds(c), ...c.pages.pages.slice(0, 1).map((x) => x.url)]) { const r = await s.lighthouse(u); got.push(`${u} 접근성 ${r.accessibility} 검색 ${r.seo}`); again += r.again; for (const [k, n] of [['accessibility', '접근성'], ['seo', '검색 노출']]) if (!(r[k] >= 90)) bad.push(`${u}: Lighthouse ${n} ${r[k]}점. 90점 이상이어야 함`); } } finally { await s.close(); }
   c.note = `${got.join(', ')}${again ? `. 막힌 포트를 받아 Chrome을 다시 띄움 ${again}번` : ''}`; return bad;
 }
 
@@ -753,28 +762,37 @@ export const NEEDS = {
   V26: `작성자 이름이 "${AUDITOR}"인 verify/ 커밋. 새 기록으로 만든 저장소에서는 앞 저장소(git 설정 genrank.oldRepo)`, V27: '예시 실행 명령(commands.demo)과 demoDist', V28: '화면 파일(pages.json)', V29: P, V30: `${K}, 주의 상태 파일(runs/1), 화면 파일(pages.json)`, V31: '수집 명령(commands.collect), 갱신 명령(commands.update), 주의 상태 파일(runs/1), 칸 파일, 답 모양의 이름(apiFormat)', V32: '수집 명령(commands.collect), 답 모양의 이름(apiFormat)', V33: P, V34: '커밋한 파일',
   V35: '화면 파일(pages.json)', V36: '화면 파일(pages.json)', V37: '화면 파일(pages.json)', V38: '화면 파일(pages.json), 화면만 만드는 명령(scripts/build.mjs), 계산기 명령(commands.calc)', V39: '화면 파일(pages.json)', V40: 'design/design.md, 화면 파일(pages.json)', V41: 'design/의 brief.md, references.md, flow.md, design.md', V42: '화면 파일(pages.json)',
   V43: `${K}, 화면 파일(pages.json)`, V44: '다른 이름 파일(data/names.json), 화면 파일(pages.json)', V45: '새로 나온 추천이 있는 주의 data-check="past-new", "past-kept", 칸 파일', V46: '통장 화면의 첫 주 위에 누가, 언제, 무엇을 정하는지 한 줄', V47: '첫 화면의 그림', V48: '"지어낸 예시"라고 적은 첫 줄 2, 3, 4번 화면(배포 폴더나 예시 실행 결과)', V49: '화면 파일(pages.json)', V50: '통장 화면의 "보내기"나 "공유" 버튼', V51: '화면 파일(pages.json), 칸 파일', V52: '화면 파일(pages.json), 칸 파일', V53: '첫 화면의 data-check="pick", 칸 파일', V54: `${K}, 화면 파일(pages.json)`, V55: '화면 파일(pages.json), 칸 파일', V56: '"지어낸 예시"라고 적은 화면', V57: '화면 파일(pages.json), 칸 파일, 화면만 만드는 명령(scripts/build.mjs)', V59: '화면 파일(pages.json), 칸 파일', V60: `${P}, 원본 응답`, V61: '다른 이름 파일(data/names.json), 화면 파일(pages.json), 사이트맵(sitemap.xml)', V62: '다른 이름 파일(data/names.json), 칸 파일', L1: K, L2: `${K}, 화면 파일(pages.json)`, K1: '칸 파일',
-  V70: '인용한 글의 지문(verify/cited-prints.json)', V71: '원본 응답(raw/)', V72: '공개할 글', V74: '배포판이나 영상대본', V73: '다른 업종의 통장 자료(data/cells). 공개 폴더에서는 앞 저장소(git 설정 genrank.oldRepo)',
+  V70: '인용한 글의 지문(verify/cited-prints.json)', V71: '원본 응답(raw/)', V72: '공개할 글', V74: '배포판이나 영상대본', V75: '뺀 검사의 표(verify/omitted.json)', V76: '배포 폴더(dist)의 HTML', V73: '다른 업종의 통장 자료(data/cells). 공개 폴더에서는 앞 저장소(git 설정 genrank.oldRepo)',
   V63: '커밋한 파일', V64: '커밋', V65: '이사 화면의 자료(data/moving.json, data/moving-firms.json), pages.json의 list와 names', V66: '이사 화면의 자료, pages.json의 list와 names', V67: '배포 폴더(dist)나, 이사 자료(data/moving.json)와 이사 전용판을 만드는 scripts/lib/site.mjs', V68: '커밋', V69: '배포 폴더(dist), 화면만 만드는 명령(scripts/build.mjs)',
   ...Object.fromEntries(['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'A1', 'H1', 'H2', 'H3', 'FZ'].map((k) => [k, G])),
 };
 
+// 이사 전용 저장소에서는 통장 화면 대신 이사 화면을 보는 짝(lib/only-screens.mjs)을 돌린다. 앞은 통장 화면이 있는 곳의 검사 그대로다
+const dual = (full, only) => (c) => (c.only ? only(c) : full(c));
+const rawCells = (c) => (bad) => { const raw = walk(path.join(c.root, c.cfg.raw ?? 'raw')).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(read(f))).filter(kindOf); return raw.length ? rawAgainst(c.cells, raw, bad) : 0; };
+// 그때 화면에 적는 이름. 적지 않은 번호는 아래 목록의 이름 그대로다
+export const ONLY_TITLES = {
+  V02: '이름·질문·셈 방법 쪽의 숫자를 칸 파일에서 따로 세어 오차 0', V04: '첫 주의 장부에 새로 나옴과 빠짐이 없음', V05: 'AI, 질문, 측정 방식이 바뀐 주를 장부에 표시', V08: '화면마다 제목과 설명이 다르고 앱 이름이 있음', V09: '자바스크립트를 꺼도 판정, 문자, 수가 글로 보임', V13: 'axe 심각한 위반 0건',
+  V15: '키보드만으로 이름 넣기, 문자 복사, 담기, 다른 이름 고르기. 움직임 줄이기', V16: '이름 넣기부터 문자, 확인 목록, 질문 쪽까지 전체 흐름 3회 연속', V27: '새 폴더에서 저장한 자료로 화면 만들기와 다시 세기', V37: '없는 주소(404), 없는 이름, 빈칸으로 누름', V38: '긴 이름, 큰 수, 추천 0번, 12주에서 안 깨짐',
+  V44: '줄이거나 붙여 쓴 이름을 넣어도 그 이름의 결과가 나옴', V49: '360x740 첫 화면에 판정이 가장 큰 글로 보임', V50: '360x740 첫 화면에 "문자 복사", 옆의 버튼과 구별됨', V51: '갱신이 늦으면 안쪽 화면이 지난 날을 약속하지 않고 언제 다시 볼지 알림', V57: '첫 화면의 "N번 중 1번" 문장이 자료의 조건대로 바뀜', V58: 'AI 답에 나온 적 있는 이름을 "없던 이름"이라고 하지 않음', V59: '추천한 수와 출처의 수에 센 범위', V61: '화면이 모두 검색에 잡히고 404는 안 잡힘', L2: '장부의 합계와 첫 줄 문장', V71: '저장소의 바깥 글 주소가 모두 합쳐 100개를 넘지 않음', V73: '이사가 아닌 업종의 통장과 업종 이름표가 없음',
+};
 export const CHECKS = [
-  ['F1', '칸 파일의 형식', f1], ['V01', '검산식이 모든 통장과 주에서 맞음', v01], ['V02', '화면 숫자를 원본에서 따로 계산해 오차 0', v02], ['V03', '측정이 빠진 AI를 출금으로 세지 않음', v03],
-  ['V04', '첫 주에 새로 나옴과 빠짐이 없음', v04], ['V05', 'AI, 질문, 측정 방식이 바뀐 주에 표시', v05], ['V06', '두 주에 모두 있던 질문만 비교', v06], ['V07', '출처 문구 둘, 측정 주, 원문 링크', v07],
-  ['V08', '제목과 설명이 다르고 "AI 추천"이 있음', v08], ['V09', '자바스크립트를 꺼도 글로 보임', v09], ['V10', '금지어 0건', words(BANNED)], ['V11', '뺄 카테고리의 통장 0개', v11],
-  ['V12', '상표, 은행 이름, 원화 표시 0건', words(BRANDS)], ['V13', 'axe 심각한 위반 0건, 잔에 글 설명', v13], ['V14', '360px 가로 넘침 0, 누르는 곳 44px', v14], ['V15', '키보드로 주 넘기기와 잔 열기, 움직임 줄이기', v15],
-  ['V16', '전체 흐름 3회 연속', v16], ['V17', 'API가 끊기거나 갱신이 실패해도 지난주가 열림', v17], ['V18', '화면에서 GenRank로 가는 자동 요청 0건', v18], ['V19', '수집기가 한도를 지킴', v19],
+  ['F1', '칸 파일의 형식', f1], ['V01', '검산식이 모든 통장과 주에서 맞음', v01], ['V02', '화면 숫자를 원본에서 따로 계산해 오차 0', dual(v02, (c) => O.v02(c, rawCells(c)))], ['V03', '측정이 빠진 AI를 출금으로 세지 않음', v03],
+  ['V04', '첫 주에 새로 나옴과 빠짐이 없음', v04], ['V05', 'AI, 질문, 측정 방식이 바뀐 주에 표시', v05], ['V06', '두 주에 모두 있던 질문만 비교', v06], ['V07', '출처 문구 둘, 측정 주, 원문 링크', dual(v07, O.v07)],
+  ['V08', '제목과 설명이 다르고 "AI 추천"이 있음', dual(v08, O.v08)], ['V09', '자바스크립트를 꺼도 글로 보임', dual(v09, O.v09)], ['V10', '금지어 0건', words(BANNED)], ['V11', '뺄 카테고리의 통장 0개', v11],
+  ['V12', '상표, 은행 이름, 원화 표시 0건', words(BRANDS)], ['V13', 'axe 심각한 위반 0건, 잔에 글 설명', v13], ['V14', '360px 가로 넘침 0, 누르는 곳 44px', v14], ['V15', '키보드로 주 넘기기와 잔 열기, 움직임 줄이기', dual(v15, O.v15)],
+  ['V16', '전체 흐름 3회 연속', dual(v16, O.v16)], ['V17', 'API가 끊기거나 갱신이 실패해도 지난주가 열림', v17], ['V18', '화면에서 GenRank로 가는 자동 요청 0건', v18], ['V19', '수집기가 한도를 지킴', v19],
   ['V20', 'API 주소 말고 페이지를 열지 않음', v20], ['V21', 'Gitleaks 0건', v21], ['V22', '원본 응답이 저장소와 배포물에 없음', v22], ['V23', '커밋에 AI 서명 0건', v23],
-  ['V24', 'README에 AI 도구 사용, 출처, 실행 방법', v24], ['V25', '심사 AI를 겨냥한 숨은 지시문 0건', v25], ['V26', 'verify/를 감사관만 바꿈', v26], ['V27', '새 폴더에서 예시 데이터로 실행', v27], ['V28', 'Lighthouse 접근성, 검색 노출 90 이상', v28],
+  ['V24', 'README에 AI 도구 사용, 출처, 실행 방법', v24], ['V25', '심사 AI를 겨냥한 숨은 지시문 0건', v25], ['V26', 'verify/를 감사관만 바꿈', v26], ['V27', '새 폴더에서 예시 데이터로 실행', dual(v27, O.v27)], ['V28', 'Lighthouse 접근성, 검색 노출 90 이상', v28],
   ['V29', '판정이 이 서비스의 계산이라고 눈에 보임', v29], ['V30', 'completed인 주만 저장하고 보여 줌', v30], ['V31', '수집기가 completed가 아닌 주를 저장하지 않음', v31], ['V32', '429를 받으면 Retry-After만큼 기다림', v32], ['V33', '지수를 통째로 다시 내놓지 않음', v33], ['V34', '공개할 파일에 사람 이름 0건', v34],
-  ['V35', '화면마다 스크린샷을 저장, 빈 그림 0', v35], ['V36', '명도 대비 글자 4.5:1, 큰 글자와 버튼 경계 3:1', v36], ['V37', '로딩, 빈 화면, 오류 상태', v37], ['V38', '긴 이름, 큰 수, 0개와 100개에서 안 깨짐', v38],
+  ['V35', '화면마다 스크린샷을 저장, 빈 그림 0', v35], ['V36', '명도 대비 글자 4.5:1, 큰 글자와 버튼 경계 3:1', v36], ['V37', '로딩, 빈 화면, 오류 상태', dual(v37, O.v37)], ['V38', '긴 이름, 큰 수, 0개와 100개에서 안 깨짐', dual(v38, O.v38)],
   ['V39', '글자를 키워도 안 가려짐', v39], ['V40', 'design.md에 없는 색, 크기, 간격 0', v40], ['V41', 'design/ 문서 4개의 통과 조건', v41], ['V42', '강조한 버튼이 화면마다 1개 이하', v42],
-  ['V43', '장부에 합계 줄, 지난 판정, 주별 표', v43], ['V44', '다른 이름으로 찾아도 통장이 나옴', v44], ['V45', '맨 위 비교와 지난 기록의 수를 칸에서 다시 셈', v45], ['V46', '통장 맨 위에 누가, 언제, 무엇을 정하는지', v46], ['V47', '360x740 첫 화면에 그림이 보임', v47], ['V48', '첫 줄 2~4번의 "지어낸 예시"', v48], ['V49', '360x740 첫 화면에 판정 문장이 보이고, 횟수보다 작지 않음', v49],
-  ['V50', '360x740 첫 화면에 보내기 버튼, 다른 버튼과 구별됨', v50], ['V51', '갱신이 늦으면 통장이 지난 날을 약속하지 않고 언제 다시 볼지 알림', v51], ['V52', '갱신이 늦으면 첫 화면도 V51처럼 알림', v52], ['V53', '달라진 수가 같은 브랜드가 더 있으면 알림', v53],
+  ['V43', '장부에 합계 줄, 지난 판정, 주별 표', v43], ['V44', '다른 이름으로 찾아도 통장이 나옴', dual(v44, O.v44)], ['V45', '맨 위 비교와 지난 기록의 수를 칸에서 다시 셈', v45], ['V46', '통장 맨 위에 누가, 언제, 무엇을 정하는지', v46], ['V47', '360x740 첫 화면에 그림이 보임', v47], ['V48', '첫 줄 2~4번의 "지어낸 예시"', v48], ['V49', '360x740 첫 화면에 판정 문장이 보이고, 횟수보다 작지 않음', dual(v49, O.v49)],
+  ['V50', '360x740 첫 화면에 보내기 버튼, 다른 버튼과 구별됨', dual(v50, O.v50)], ['V51', '갱신이 늦으면 통장이 지난 날을 약속하지 않고 언제 다시 볼지 알림', v51], ['V52', '갱신이 늦으면 첫 화면도 V51처럼 알림', v52], ['V53', '달라진 수가 같은 브랜드가 더 있으면 알림', v53],
   ['V54', '판정 전에는 횟수가, 판정이 나오면 판정이 맨 위. 지난주 횟수가 맞음', v54], ['V55', '360x740 첫 화면에 새로 나옴·빠짐과 지난 기록', v55], ['V56', '지어낸 예시가 날짜를 약속하지 않음', v56],
-  ['V57', '첫 화면 맨 위 문장이 자료의 조건대로 바뀜', v57], ['V58', '제품 이름으로 추천된 주에 "나오지 않았다"고 적지 않음', v58], ['V59', '횟수, 펼친 질문, 바뀐 질문에 센 범위. 측정 방식이 바뀐 안내', v59],
+  ['V57', '첫 화면 맨 위 문장이 자료의 조건대로 바뀜', dual(v57, O.v57)], ['V58', '제품 이름으로 추천된 주에 "나오지 않았다"고 적지 않음', dual(v58, O.v58)], ['V59', '횟수, 펼친 질문, 바뀐 질문에 센 범위. 측정 방식이 바뀐 안내', dual(v59, O.v59)],
   ['V60', '"이름이 없던 질문"의 수가 원본에서 다시 센 값과 같음, 끄면 인용한 곳이 안 남음', v60],
-  ['V61', '첫 화면 목록에서 뺀 통장은 검색에 안 잡히고, 나머지는 검색에서 안 빠짐', v61],
+  ['V61', '첫 화면 목록에서 뺀 통장은 검색에 안 잡히고, 나머지는 검색에서 안 빠짐', dual(v61, O.v61)],
   ['V62', '답을 읽고 적은 뺀 이유가 읽은 주 뒤의 추천을 못 본 채 남아 있지 않음', v62],
   ['V63', '채점자에게 하는 지시 글과 내부 채점 기록이 커밋에 없음', v63], ['V64', '지난 커밋까지 메일, 컴퓨터 경로, 전화번호 0건', v64],
   ['V65', '이사 첫 화면과 이름 화면의 수를 저장한 집계, 칸, 원본에서 다시 셈', v65], ['V66', '첫 화면, 목록, 이름 화면의 길과 측정 주, 검색 정보', v66],
@@ -782,6 +800,7 @@ export const CHECKS = [
   ['V69', '검사하는 화면(dist)이 지금 코드와 자료로 만든 것', v69],
   ['V70', '공개 폴더와 배포 꾸러미에 남의 글 본문을 옮겨 적은 곳이 없음', v70], ['V71', '공개하는 인용 글 주소가 100개를 넘지 않음', v71], ['V72', '공개 글에 낱말과 안 맞는 조사("홈페이지이", "누리집가") 0건', v72],
   ['V73', '공개하는 파일에 이사가 아닌 업종의 자료가 없음', v73], ['V74', '첫 화면과 영상 자막에 옛 낱말 "누리집"이 없음', v74],
+  ['V75', '검사를 까닭 없이 빼지 않음. 통장 화면이 있으면 하나도 빼지 않음', v75(() => CHECKS.map(([id]) => id))], ['V76', '검색과 공유에 나가는 설명에 겹마침표와 줄바꿈이 없음', v76],
   ['L1', 'AI마다의 상태', l1], ['L2', '합계와 첫 줄 문장', l2], ['K1', '40칸 미만인 통장이 20% 이하', k1],
   ['M1', '모양 1 안 바뀜', shape(/^M1/)], ['M2', '모양 2 줄어 그대로 있음', shape(/^M2/)], ['M3', '모양 3 줄었다 돌아온 주', shape(/^M3/)], ['M4', '모양 4 돌아온 다음 2~4주', shape(/^M4/)],
   ['M5', '모양 5 두 번 줄어듦', shape(/^M5/)], ['M6', '모양 6 돌아온 뒤 다시 줄어듦', shape(/^M6/)], ['M7', '모양 7 돌아오면서 평소보다 더 늚', shape(/^M7/)],

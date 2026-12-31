@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import { compute } from './oracle.mjs';
 import { CASES, against, book, QN, AI } from './cases.mjs';
 import { FZ_BOOKS, NEAR, catches, differ, mulberry } from './random.mjs';
-import { PLAN, README, TRIES, attempt, compare, spoken } from './firstline.mjs';
+import { fileURLToPath } from 'node:url';
+import { PLAN, README, TRIES, attempt, compare, noPlan, spoken } from './firstline.mjs';
+import { makeContext } from './checks.mjs';
 const part = process.argv[2];
 let bad = 0;
 const ok = (c, m) => { console.log(`${c ? '맞음' : '틀림'}  ${m}`); if (!c) bad++; };
@@ -27,12 +29,16 @@ if (!part || part === 'readme') {
 }
 if (!part || part === 'firstline') {
   // 기획안 3장의 첫 줄 표, README의 표, 정답 계산이 내는 문장이 같은지(결정 0010)
-  const read = (u) => (fs.existsSync(u) ? fs.readFileSync(u, 'utf8') : ''), p = read(PLAN), r = read(README), o = spoken(), seen = {}, e = compare(p, r, o, seen);
+  const read = (u) => (fs.existsSync(u) ? fs.readFileSync(u, 'utf8') : ''), only = makeContext(fileURLToPath(new URL('../..', import.meta.url))).only, none = noPlan(only, fs.existsSync(PLAN)), p = none ? null : read(PLAN), r = read(README), o = spoken(), seen = {}, e = compare(p, r, o, seen);
+  // 기획안을 안 봐도 되는 곳은 기획안이 없는 이사 전용 저장소뿐이다. 통장 화면이 있으면 기획안이 없을 때 떨어진다
+  ok(noPlan(true, false) && !noPlan(false, false) && !noPlan(true, true) && !noPlan(false, true) && compare('', r, o).some((m) => m.startsWith('기획안: 첫 줄 표를 찾지 못함')), '기획안과 견주기를 빼는 것은 이사 전용이고 기획안이 없을 때뿐');
   for (const m of e) ok(false, `첫 줄 표: ${m}`);
   if (e.length) console.log('참고  첫 줄 표가 어긋나 있어 일부러 틀린 예시는 돌리지 않음');
   else {
-    for (const n of [1, 2, 3, 4, 5, 6]) ok(true, `첫 줄 ${n}번: 기획안, README, 정답 계산이 같음(정답 계산 ${Object.entries(seen).filter(([k]) => k[0] === String(n) && k !== '2뒤').map(([k, v]) => `${{ up: '늘어 ', down: '줄어 ' }[k.slice(1)] ?? ''}${v}주`).join(', ')})`);
-    for (const x of TRIES) { const [good, m] = attempt(x, p, r, o); ok(good, `첫 줄 표 ${x.why ? '틀린' : '맞는'} 예시 "${x.name}" → ${m.split('. 기획안 전체')[0]}`); }
+    for (const n of [1, 2, 3, 4, 5, 6]) ok(true, `첫 줄 ${n}번: ${none ? '' : '기획안, '}README, 정답 계산이 같음(정답 계산 ${Object.entries(seen).filter(([k]) => k[0] === String(n) && k !== '2뒤').map(([k, v]) => `${{ up: '늘어 ', down: '줄어 ' }[k.slice(1)] ?? ''}${v}주`).join(', ')})`);
+    const tries = none ? TRIES.filter((x) => !x.plan) : TRIES;
+    if (none) console.log(`뺌    첫 줄 표를 기획안 3장과 견주기와 기획안을 틀리게 고친 예시 ${TRIES.length - tries.length}가지. 기획안(docs/기획안.md)은 공개하지 않은 앞 저장소에만 있음(verify/README.md 1-1장)`);
+    for (const x of tries) { const [good, m] = attempt(x, p, r, o); ok(good, `첫 줄 표 ${x.why ? '틀린' : '맞는'} 예시 "${x.name}" → ${m.split('. 기획안 전체')[0]}`); }
   }
 }
 const binom = (n, p) => { const r = []; let c = 1; for (let k = 0; k <= n; k++) { r.push(c * p ** k * (1 - p) ** (n - k)); c = (c * (n - k)) / (k + 1); } return r; };

@@ -47,11 +47,13 @@ export const spoken = () => [...CASES.map((c) => c.input), ...FZ_BOOKS()].flatMa
 const basic = (t) => (t.line === 2 ? t.parts : t.line !== 5 ? [t.parts[0]] : t.parts.length === 3 && !t.parts[1].includes('돌아와') ? [t.parts.join(' ')] : null);
 
 // 어긋난 곳을 글로 돌려준다. 빈 배열이면 같음. seen에는 줄마다 견준 주의 수를 적는다.
+// planText가 null이면 기획안이 없는 이사 전용 저장소다(noPlan). 그때는 README의 표를 바탕으로 정답 계산과 견준다
+export const noPlan = (only, exists) => only && !exists;
 export function compare(planText, readmeText, totals, seen = {}) {
-  const bad = [], P = table('기획안', planText, bad), R = table('README', readmeText, bad), said = new Set();
+  const bad = [], R = table('README', readmeText, bad), P = planText === null ? R : table('기획안', planText, bad), base = planText === null ? 'README' : '기획안', said = new Set();
   const same = (n, who, i, b) => {
     const a = P?.[n]?.[i], x = a && norm(a), y = norm(b); if (!a || x === y) return;
-    const [p, q] = gap(x, y), m = `${n}번 줄이 다름. 기획안 ${p} ↔ ${who} ${q}. 기획안 전체 "${a}", ${who} 전체 "${b}"`, k = `${n}${who}${i}${y}`;
+    const [p, q] = gap(x, y), m = `${n}번 줄이 다름. ${base} ${p} ↔ ${who} ${q}. ${base} 전체 "${a}", ${who} 전체 "${b}"`, k = `${n}${who}${i}${y}`;
     if (!said.has(k)) { said.add(k); bad.push(m); }
   };
   for (const n of Object.keys(WANT)) R?.[n]?.forEach((s, i) => same(n, 'README', i, s));
@@ -76,7 +78,7 @@ const all = (...f) => (t) => f.reduce((x, g) => g(x), t);
 export const TRIES = [
   { name: '기획안 4번 줄만 바뀜', why: '4번 줄이 다름. 기획안 "바꾼말" ↔ 정답 계산', plan: row('기획안', 4, word) },
   { name: '기획안 6번 줄만 바뀜', why: '6번 줄이 다름. 기획안 "바꾼말" ↔ 정답 계산', plan: row('기획안', 6, word) },
-  { name: 'README 4번 줄만 바뀜', why: '↔ README "바꾼말"', readme: row('README', 4, word) },
+  { name: 'README 4번 줄만 바뀜', why: '↔ README "바꾼말"', alone: 'README "바꾼말" ↔ 정답 계산', readme: row('README', 4, word) },
   { name: '정답 계산의 줄어든 경우만 바뀜', why: '↔ 정답 계산 "바꾼말"', oracle: (s) => s.replace(/^(줄었던 .*) \S+$/, '$1 바꾼말') },
   { name: '정답 계산의 늘어난 경우만 바뀜', why: '↔ 정답 계산 "바꾼말"', oracle: (s) => s.replace(/^(늘었던 .*) \S+$/, '$1 바꾼말') },
   { name: '기획안에 표가 없음', why: '기획안: 첫 줄 표를 찾지 못함', plan: (t) => t.replace(HEAD.기획안, '') },
@@ -90,12 +92,12 @@ export const TRIES = [
 ];
 // 저장소를 어떤 줄바꿈으로 받았든 LF와 CRLF 둘 다에서 돌린다.
 export function attempt(x, planText, readmeText, totals) {
-  const as = (t, nl) => t.replace(/\r?\n/g, nl), [a, b] = ['\n', '\r\n'].map((nl) => once(x, as(planText, nl), as(readmeText, nl), totals));
+  const as = (t, nl) => t && t.replace(/\r?\n/g, nl), [a, b] = ['\n', '\r\n'].map((nl) => once(x, as(planText, nl), as(readmeText, nl), totals));
   return !a[0] ? [false, `LF에서 ${a[1]}`] : !b[0] ? [false, `CRLF에서 ${b[1]}`] : a;
 }
 function once(x, planText, readmeText, totals) {
   const p = x.plan ? x.plan(planText) : planText, r = x.readme ? x.readme(readmeText) : readmeText, o = x.oracle ? totals.map((t) => ({ ...t, parts: t.parts.map(x.oracle) })) : totals;
   if (p === planText && r === readmeText && JSON.stringify(o) === JSON.stringify(totals)) return [false, '틀린 예시를 못 만듦'];
-  const bad = compare(p, r, o), hit = bad.find((m) => m.includes(x.why));
-  return x.why ? [!!hit, hit ?? `노린 까닭 "${x.why}"이(가) 안 나옴: ${bad[0] ?? '같다고 나옴'}`] : [!bad.length, bad[0] ?? '같음'];
+  const bad = compare(p, r, o), why = p === null ? x.alone ?? x.why : x.why, hit = bad.find((m) => m.includes(why));
+  return why ? [!!hit, hit ?? `노린 까닭 "${why}"이(가) 안 나옴: ${bad[0] ?? '같다고 나옴'}`] : [!bad.length, bad[0] ?? '같음'];
 }

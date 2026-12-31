@@ -49,12 +49,14 @@ const HELD = [
   // design/concepts/C의 화면 두 장은 scripts/moving.test.mjs가 수를 맞춰 보므로 남긴다
   'design/concepts/A/', 'design/concepts/C/README.md', 'design/concepts/check.mjs', 'design/concepts/make.mjs', 'design/concepts/감사처리.md',
   'docs/홍보/이사-C.png', // 화면에 쓰지 않은 옛 시안 그림(옛 화면과 옛 낱말)
+  // 지난 일정(감사 233번). 빈칸이 남은 소개 글 초안은 아래 STALE에서 뺀다
+  'docs/홍보/일정.md',
   'design/지침.md', // 화면 작업에 받아 쓴 지침 원문. 직접 쓴 글인지 확인하지 못함(감사 232번)
 ];
 // 새로 만들 소개 글과 그림의 자리. 옛 판(git blob)일 때만 빼고, 새로 만들면 공개 목록에 들어온다
 const STALE = {
   'docs/홍보/첫화면.png': ['6c53b11dde912decf13ffcb183f5275b39ac9966', 'e0d444132a288d067e1d80b61942e299c292ec7b'],
-  'docs/홍보/소개글.md': ['b8e42ad8ec4543b8aa10b03f814a7a14acdeeb17'],
+  'docs/홍보/소개글.md': ['b8e42ad8ec4543b8aa10b03f814a7a14acdeeb17', 'e948103e96bfc786aa934f01da80ae0a15fbd54a'],
 };
 const held = (file, blob) => HELD.some((h) => (h instanceof RegExp ? h.test(file) : h.endsWith('/') ? file.startsWith(h) : file === h)) || Boolean(STALE[file]?.includes(blob));
 // ls-tree 한 줄: "mode type blob\t경로"
